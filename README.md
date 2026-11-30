@@ -30,7 +30,7 @@ A cozy, **100% offline-capable Three.js 3D Wizard Library** that automatically s
 Requires **Node.js 18+**. No `npm install` needed!
 
 ```bash
-git clone https://github.com/atalaydev55-lang/arcane-skill-library.git
+git clone https://github.com/atidev55/arcane-skill-library.git
 cd arcane-skill-library
 node server.js
 ```
