@@ -66,8 +66,99 @@ let currentModalSkill = null;
 let hoveredBook = null;
 let highlightedBook = null;
 let highlightTimer = 0;
-let descLang = localStorage.getItem('arcane_desc_lang') || 'tr';
+let descLang =
+  localStorage.getItem('arcane_desc_lang') ||
+  (navigator.language && navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en');
 let activeSearchMatches = null; // null when no search active, Set<skillId> when active
+let wingSignMeshes = { left: null, right: null };
+
+const UI_TEXT = {
+  tr: {
+    searchBtn: 'Ara',
+    refreshBtn: 'Yenile',
+    listBtn: 'Skill Listesi',
+    countSuffix: 'Skill Kitabı',
+    updatedPrefix: 'Güncellendi',
+    wingLeft: '★ SIK KULLANILANLAR & KİŞİSEL',
+    wingRight: '📜 AZ KULLANILANLAR & ARŞİV',
+    legendAuto: '<strong>Altın:</strong> Otomatik',
+    legendHybrid: '<strong>Camgöbeği:</strong> Hibrit',
+    legendCommand: '<strong>Mor:</strong> Komutlu',
+    actAuto: 'OTOMATİK AKTİF',
+    actHybrid: 'HİBRİT (KOMUT + OTO)',
+    actCommand: 'KOMUTLA AKTİVE',
+    locateBtn: '🧭 Rafta Bul',
+    locateModalBtn: '🧭 Raftaki Yerine Git',
+    closeBtn: 'Kapat',
+    copyBtn: 'Kopyala',
+    drawerTitle: '📜 Grimoire İndeksi',
+    searchPlaceholder: 'Skill adı, /komut veya açıklama ara...',
+    filterAll: 'Tümü',
+    filterAuto: 'Otomatik',
+    filterHybrid: 'Hibrit',
+    filterCommand: 'Komutlu',
+    sourceLabel: 'Kanat / Kaynak:',
+    allSources: 'Tüm Kaynaklar',
+    tooltipHint: 'Tıkla: Kitabı Aç',
+    secDesc: 'Aktivasyon & Açıklama',
+    secTags: 'Arama Kelimeleri (Tagler)',
+    secBody: 'SKILL.md İçeriği',
+    secPath: 'Dosya Konumu',
+    tagsShow: '🏷️ Tagleri Göster',
+    tagsHide: '🏷️ Tagleri Gizle',
+    tagsHelp: 'Bu kelimeler aramada bu kitabı bulmana yardımcı olur. Bir kelimeye tıklayıp söndürürsen o kelime arandığında bu kitap artık çıkmaz; aşağıdan kendi kelimeni de ekleyebilirsin.',
+    tagPlaceholder: 'Manuel tag ekle (örn: çizim, favori)...',
+    tagAdd: 'Ekle',
+  },
+  en: {
+    searchBtn: 'Search',
+    refreshBtn: 'Refresh',
+    listBtn: 'Skill List',
+    countSuffix: 'Skill Tomes',
+    updatedPrefix: 'Updated',
+    wingLeft: '★ FREQUENT & PERSONAL',
+    wingRight: '📜 ARCHIVE & OTHERS',
+    legendAuto: '<strong>Gold:</strong> Auto-Active',
+    legendHybrid: '<strong>Cyan:</strong> Hybrid',
+    legendCommand: '<strong>Violet:</strong> Command-Only',
+    actAuto: 'AUTO-ACTIVE',
+    actHybrid: 'HYBRID (CMD + AUTO)',
+    actCommand: 'COMMAND-ONLY',
+    locateBtn: '🧭 Locate',
+    locateModalBtn: '🧭 Locate on Shelf',
+    closeBtn: 'Close',
+    copyBtn: 'Copy',
+    drawerTitle: '📜 Grimoire Index',
+    searchPlaceholder: 'Search skill name, /command, or description...',
+    filterAll: 'All',
+    filterAuto: 'Auto',
+    filterHybrid: 'Hybrid',
+    filterCommand: 'Command',
+    sourceLabel: 'Wing / Source:',
+    allSources: 'All Sources',
+    tooltipHint: 'Click: Open Tome',
+    secDesc: 'Activation & Description',
+    secTags: 'Search Keywords (Tags)',
+    secBody: 'SKILL.md Content',
+    secPath: 'File Path',
+    tagsShow: '🏷️ Show Tags',
+    tagsHide: '🏷️ Hide Tags',
+    tagsHelp: 'These keywords help you find this tome in search. Click a tag to disable it (it will stop matching searches), or add your own custom tag below.',
+    tagPlaceholder: 'Add custom tag (e.g. drawing, favorite)...',
+    tagAdd: 'Add',
+  },
+};
+
+function tUI(key) {
+  const lang = descLang === 'tr' ? 'tr' : 'en';
+  return (UI_TEXT[lang] && UI_TEXT[lang][key]) || UI_TEXT.en[key] || key;
+}
+
+function getActivationLabel(type) {
+  if (type === 'hybrid') return tUI('actHybrid');
+  if (type === 'command') return tUI('actCommand');
+  return tUI('actAuto');
+}
 
 function getSkillDesc(skill, isShort = false) {
   if (!skill) return '';
@@ -86,10 +177,72 @@ function updateLangUI() {
     const nextMap = { tr: 'EN', en: 'ORJ', orj: 'TR' };
     btnModalLang.textContent = `🌐 ${descLang.toUpperCase()} → ${nextMap[descLang]}`;
   }
+
+  // Update HUD & static UI labels
+  const searchBtnText = btnOpenSearch?.childNodes[0];
+  if (searchBtnText && searchBtnText.nodeType === Node.TEXT_NODE) {
+    searchBtnText.textContent = `🔍 ${tUI('searchBtn')} `;
+  }
+  const refreshSpan = btnRefresh?.querySelector('span:last-child');
+  if (refreshSpan) refreshSpan.textContent = tUI('refreshBtn');
+  const listLabel = btnToggleList?.querySelector('.btn-label');
+  if (listLabel) listLabel.textContent = tUI('listBtn');
+
+  // Update 3D Wall Wing Signs
+  if (wingSignMeshes.left) updateWingSignTexture(wingSignMeshes.left, tUI('wingLeft'));
+  if (wingSignMeshes.right) updateWingSignTexture(wingSignMeshes.right, tUI('wingRight'));
+
+  // Update Legend
+  const legendItems = document.querySelectorAll('.legend-bar .legend-item span:last-child');
+  if (legendItems.length >= 3) {
+    legendItems[0].innerHTML = tUI('legendAuto');
+    legendItems[1].innerHTML = tUI('legendHybrid');
+    legendItems[2].innerHTML = tUI('legendCommand');
+  }
+
+  // Update Drawer & Modal headings
+  const drawerH2 = document.querySelector('.drawer-title-row h2');
+  if (drawerH2) drawerH2.textContent = tUI('drawerTitle');
+  if (skillSearch) skillSearch.placeholder = tUI('searchPlaceholder');
+  const pills = document.querySelectorAll('#activation-filters .pill');
+  if (pills.length >= 4) {
+    pills[0].textContent = tUI('filterAll');
+    pills[1].textContent = tUI('filterAuto');
+    pills[2].textContent = tUI('filterHybrid');
+    pills[3].textContent = tUI('filterCommand');
+  }
+  const srcLabel = document.querySelector('.source-filter-row label');
+  if (srcLabel) srcLabel.textContent = tUI('sourceLabel');
+
+  const tooltipHintEl = document.querySelector('.tooltip-hint');
+  if (tooltipHintEl) tooltipHintEl.textContent = tUI('tooltipHint');
+
+  const tagsHelpEl = document.querySelector('.tags-help');
+  if (tagsHelpEl) tagsHelpEl.textContent = tUI('tagsHelp');
+  if (inputNewTag) inputNewTag.placeholder = tUI('tagPlaceholder');
+  if (btnAddTag) btnAddTag.textContent = tUI('tagAdd');
+  if (btnToggleTags && modalTagsPanel) {
+    btnToggleTags.textContent = modalTagsPanel.classList.contains('hidden') ? tUI('tagsShow') : tUI('tagsHide');
+  }
+  if (btnLocateOnShelf) btnLocateOnShelf.textContent = tUI('locateModalBtn');
+  if (btnCloseModalBottom) btnCloseModalBottom.textContent = tUI('closeBtn');
+  if (btnCopyPath) btnCopyPath.textContent = tUI('copyBtn');
+
+  if (skillStats) {
+    skillCountBadge.textContent = `${skillStats.total} ${tUI('countSuffix')}`;
+    const now = new Date(skillStats.scannedAt);
+    lastRefreshTime.textContent = `${tUI('updatedPrefix')}: ${now.toLocaleTimeString(
+      descLang === 'tr' ? 'tr-TR' : 'en-US',
+      { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+    )}`;
+  }
+
   if (hoveredBook) {
+    tooltipBadge.textContent = getActivationLabel(hoveredBook.userData.skill.activationType);
     tooltipDesc.textContent = getSkillDesc(hoveredBook.userData.skill, true);
   }
   if (currentModalSkill) {
+    modalActBadge.textContent = getActivationLabel(currentModalSkill.activationType);
     modalDescription.textContent = getSkillDesc(currentModalSkill, false);
   }
   renderSkillList();
@@ -797,7 +950,7 @@ const frequentSlots = [];
 const archiveSlots = [];
 const dynamicColliders = []; // Rebuilt whenever room/shelves scale
 
-function createWingSign(text, x, y, z, rotY, targetGroup = dynamicRoomGroup) {
+function updateWingSignTexture(signMesh, text) {
   const c = document.createElement('canvas');
   c.width = 640;
   c.height = 96;
@@ -816,13 +969,21 @@ function createWingSign(text, x, y, z, rotY, targetGroup = dynamicRoomGroup) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (signMesh.material.map) signMesh.material.map.dispose();
+  signMesh.material.map = tex;
+  signMesh.material.needsUpdate = true;
+}
+
+function createWingSign(text, x, y, z, rotY, targetGroup = dynamicRoomGroup) {
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 0.48),
-    new THREE.MeshBasicMaterial({ map: tex })
+    new THREE.MeshBasicMaterial({ map: null })
   );
+  updateWingSignTexture(sign, text);
   sign.position.set(x, y, z);
   sign.rotation.y = rotY;
   targetGroup.add(sign);
+  return sign;
 }
 
 function addBookcaseMesh(x, z, rotY, faceX, faceZ, wing) {
@@ -973,9 +1134,9 @@ function rebuildDynamicRoomAndShelves(skillCount) {
   // Pyramid Roof & Chandelier centered in room
   buildPyramidRoof(frontZ);
 
-  // Wing signs
-  createWingSign('★ SIK KULLANILANLAR & KİŞİSEL', -5.55, 2.62, 0, Math.PI / 2);
-  createWingSign('📜 AZ KULLANILANLAR & ARŞİV', 5.55, 2.62, 0, -Math.PI / 2);
+  // Wing signs (switch dynamically with TR / EN)
+  wingSignMeshes.left = createWingSign(tUI('wingLeft'), -5.55, 2.62, 0, Math.PI / 2);
+  wingSignMeshes.right = createWingSign(tUI('wingRight'), 5.55, 2.62, 0, -Math.PI / 2);
 
   // Base 2 pairs + any extra pairs
   const totalPairs = 2 + extraPairs;
@@ -1281,7 +1442,7 @@ function setHoveredBook(book) {
     const skill = book.userData.skill;
     reticle.className = `reticle active ${skill.activationType}`;
     tooltipBadge.className = `act-badge ${skill.activationType}`;
-    tooltipBadge.textContent = ACTIVATION_LABELS[skill.activationType];
+    tooltipBadge.textContent = getActivationLabel(skill.activationType);
     tooltipSource.textContent = skill.source;
     tooltipTitle.textContent = skill.name;
     tooltipDesc.textContent = getSkillDesc(skill, true);
@@ -1385,7 +1546,7 @@ function renderSkillList() {
     card.innerHTML = `
       <div class="skill-card-top">
         <span class="skill-card-name">${escapeHtml(skill.name)}</span>
-        <span class="act-badge ${skill.activationType}">${ACTIVATION_LABELS[skill.activationType]}</span>
+        <span class="act-badge ${skill.activationType}">${getActivationLabel(skill.activationType)}</span>
       </div>
       <div class="skill-card-desc">${escapeHtml(getSkillDesc(skill, false))}</div>
       <div class="skill-card-footer">
@@ -1393,7 +1554,7 @@ function renderSkillList() {
           <span class="skill-card-source">${escapeHtml(skill.source)}</span>
           ${cmdHtml}
         </div>
-        <button class="locate-btn" title="3D kütüphanede bu kitabın rafına uç">🧭 Rafta Bul</button>
+        <button class="locate-btn" title="3D">${tUI('locateBtn')}</button>
       </div>
     `;
 
@@ -1421,7 +1582,7 @@ function openTomeModal(skill) {
   }).catch(() => {});
 
   modalActBadge.className = `act-badge ${skill.activationType}`;
-  modalActBadge.textContent = ACTIVATION_LABELS[skill.activationType];
+  modalActBadge.textContent = getActivationLabel(skill.activationType);
   modalSourceBadge.textContent = skill.source;
   modalTitle.textContent = skill.name;
   modalDescription.textContent = getSkillDesc(skill, false);
@@ -1829,12 +1990,12 @@ function runSpotlightSearch(rawQuery) {
       <div class="spotlight-item-info">
         <div class="spotlight-item-title">
           <span>${escapeHtml(skill.name)}</span>
-          <span class="act-badge ${skill.activationType}">${ACTIVATION_LABELS[skill.activationType]}</span>
+          <span class="act-badge ${skill.activationType}">${getActivationLabel(skill.activationType)}</span>
           ${cmds}
         </div>
         <div class="spotlight-item-desc">${escapeHtml(getSkillDesc(skill, true))}</div>
       </div>
-      <button class="locate-btn">🧭 Rafta Bul</button>
+      <button class="locate-btn">${tUI('locateBtn')}</button>
     `;
     item.querySelector('.locate-btn').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1869,13 +2030,12 @@ async function loadSkills(isManual = false) {
     allSkills = data.skills || [];
     skillStats = data.stats;
 
-    skillCountBadge.textContent = `${skillStats.total} Skill Kitabı`;
+    skillCountBadge.textContent = `${skillStats.total} ${tUI('countSuffix')}`;
     const now = new Date(skillStats.scannedAt);
-    lastRefreshTime.textContent = `Güncellendi: ${now.toLocaleTimeString('tr-TR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })}`;
+    lastRefreshTime.textContent = `${tUI('updatedPrefix')}: ${now.toLocaleTimeString(
+      descLang === 'tr' ? 'tr-TR' : 'en-US',
+      { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+    )}`;
 
     welcomeStats.innerHTML = `
       <span class="stat-pill">📚 Toplam: <strong>${skillStats.total}</strong></span>
