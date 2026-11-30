@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-
-// ============================================================================
 // STATE & DOM REFERENCES
-// ============================================================================
 const canvas = document.getElementById('library-canvas');
 const welcomeOverlay = document.getElementById('welcome-overlay');
 const welcomeStats = document.getElementById('welcome-stats');
@@ -256,24 +253,12 @@ const bookMeshes = [];
 const bookBySkillId = new Map();
 const colliders = []; // { minX, maxX, minZ, maxZ }
 
-// ============================================================================
-// ACTIVATION HELPERS
-// ============================================================================
-const ACTIVATION_LABELS = {
-  auto: 'OTOMATİK AKTİF',
-  hybrid: 'HİBRİT (KOMUT + OTO)',
-  command: 'KOMUTLA AKTİVE',
-};
-
 const ACTIVATION_COLORS = {
   auto: { base: 0xb45309, emissive: 0xd97706, spineHex: '#92400e', bandHex: '#fde047' },
   hybrid: { base: 0x0369a1, emissive: 0x0284c7, spineHex: '#075985', bandHex: '#7dd3fc' },
   command: { base: 0x6b21a8, emissive: 0x9333ea, spineHex: '#581c87', bandHex: '#e9d5ff' },
 };
-
-// ============================================================================
 // THREE.JS SCENE SETUP
-// ============================================================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x38bdf8);
 scene.fog = new THREE.FogExp2(0x1f2233, 0.011);
@@ -294,10 +279,7 @@ const dynamicBooksGroup = new THREE.Group();
 scene.add(dynamicBooksGroup);
 const dynamicRoomGroup = new THREE.Group();
 scene.add(dynamicRoomGroup);
-
-// ============================================================================
 // PROCEDURAL TEXTURES (NO EXTERNAL ASSETS NEEDED)
-// ============================================================================
 function createFloorTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -456,10 +438,7 @@ function createBookSpineTexture(activationType, title) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-
-// ============================================================================
 // BUILD GRAND HOGWARTS ARCHITECTURE
-// ============================================================================
 const floorTex = createFloorTexture();
 const mahoganyTex = createMahoganyTexture();
 const stoneTex = createStoneTexture();
@@ -598,10 +577,7 @@ scene.add(backHeader);
   glass.position.set(wx, 3.2, -7.8);
   scene.add(glass);
 });
-
-// ============================================================================
 // OUTSIDE HOGWARTS GROUNDS: SUNNY BLUE SKY, FOREST HILLS & DISTANT CASTLE
-// ============================================================================
 function createSkyTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -1249,10 +1225,7 @@ function populateSkillBooks(skills) {
     bookBySkillId.set(skill.id, book);
   });
 }
-
-// ============================================================================
 // FIRST-PERSON MOVEMENT & CAMERA CONTROLS
-// ============================================================================
 let isPointerLocked = false;
 let isDragging = false;
 let lastMouseX = 0;
@@ -1409,10 +1382,7 @@ function canMoveTo(nx, nz) {
   }
   return true;
 }
-
-// ============================================================================
 // RAYCASTING & BOOK HOVER
-// ============================================================================
 const raycaster = new THREE.Raycaster();
 const mouseNDC = new THREE.Vector2(0, 0);
 
@@ -1462,10 +1432,7 @@ function setHoveredBook(book) {
     hoverTooltip.classList.add('hidden');
   }
 }
-
-// ============================================================================
 // LOCATE / FLY TO BOOK ON SHELF
-// ============================================================================
 function locateBookOnShelf(skillId) {
   const book = bookBySkillId.get(skillId);
   if (!book) return;
@@ -1494,10 +1461,7 @@ function locateBookOnShelf(skillId) {
   highlightedBook = book;
   highlightTimer = 4.5;
 }
-
-// ============================================================================
 // UI: LIST DRAWER & TOME MODAL
-// ============================================================================
 function toggleDrawer(forceState) {
   const shouldOpen = typeof forceState === 'boolean' ? forceState : !skillDrawer.classList.contains('open');
   if (shouldOpen) {
@@ -1761,10 +1725,6 @@ function applyUiScale(val) {
 }
 applyUiScale(isNaN(savedScale) ? 1 : savedScale);
 uiScaleSlider.addEventListener('input', (e) => applyUiScale(parseFloat(e.target.value)));
-
-// ============================================================================
-// QUICK ARCANE SEARCH SPOTLIGHT (F KEY) + 3D BOOK DIMMING
-// ============================================================================
 const TR_CONCEPT_MAP = {
   // Visuals, shaders, water, fire, 3D, pixel art
   su: ['water', 'ocean', 'coastal', 'fluid', 'liquid', 'wave'],
@@ -2018,10 +1978,7 @@ btnClearSpotlight.addEventListener('click', () => {
   spotlightInput.focus();
 });
 spotlightInput.addEventListener('input', (e) => runSpotlightSearch(e.target.value));
-
-// ============================================================================
 // FETCH & REFRESH SKILLS FROM DISK
-// ============================================================================
 async function loadSkills(isManual = false) {
   if (isManual) btnRefresh.classList.add('spinning');
   try {
@@ -2064,10 +2021,7 @@ async function loadSkills(isManual = false) {
     btnRefresh.classList.remove('spinning');
   }
 }
-
-// ============================================================================
 // ANIMATION LOOP
-// ============================================================================
 const clock = new THREE.Clock();
 
 function animate() {
