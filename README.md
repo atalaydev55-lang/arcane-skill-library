@@ -2,6 +2,17 @@
 
 A cozy, **100% offline-capable Three.js 3D Wizard Library** that automatically scans your locally installed AI agent skills (**Antigravity, Claude Code, Cursor, Codex, and `~/.agents/skills`**) and places them as interactive books on Hogwarts-inspired shelves.
 
+## Screenshots
+
+### Grand Hall & Sunlit Hogwarts Windows
+![Grand Hall](docs/screenshots/library-hall.png)
+
+### Bookshelves & Skill Tomes
+![Shelf Books](docs/screenshots/shelf-books.png)
+
+### 2-Page Open Book & Interactive Search Tags (`ponytail`)
+![Open Book Ponytail](docs/screenshots/open-book-ponytail.png)
+
 ## Features
 - **Live Disk Scanner (Zero Dependencies):** Pure Node.js backend (`server.js`) scans your skill directories on every load/refresh.
 - **Auto-Expanding Room & Shelves:** Starts as a cozy 4-bay sunlit study (up to 180 skills), adds a shelf opposite the windows for 181–225 skills, and automatically extends the room depth for larger collections.
