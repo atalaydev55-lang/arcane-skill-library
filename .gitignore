@@ -1,0 +1,5 @@
+node_modules/
+usage.json
+tags.json
+.DS_Store
+Thumbs.db

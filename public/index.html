@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Arcane Library — Büyücü Skill Arşivi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="library-canvas"></canvas>
+
+  <!-- Subtle vignette & warm candle atmosphere overlay -->
+  <div class="atmosphere-vignette"></div>
+
+  <!-- Unified Top HUD Bar (never overlaps) -->
+  <div class="hud-topbar">
+    <header class="hud-crest">
+      <div class="crest-emblem" aria-hidden="true">✦</div>
+      <div class="crest-info">
+        <h1>ARCANE LIBRARY</h1>
+        <div class="crest-meta">
+          <span id="skill-count-badge">Yükleniyor...</span>
+          <span class="dot">•</span>
+          <span id="last-refresh-time">--:--</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-lang-toggle" class="arcane-btn" title="Açıklama dilini değiştir (TR / EN / ORJ)">
+          🌐 <span id="lang-label">TR</span>
+        </button>
+        <button id="btn-open-search" class="arcane-btn" title="Hızlı Arama (Enter)">
+          🔍 Ara <kbd class="inline-kbd">Enter</kbd>
+        </button>
+        <button id="btn-refresh" class="arcane-btn icon-text" title="Diskteki skilleri yeniden tara">
+          <span class="spin-icon">↻</span>
+          <span>Yenile</span>
+        </button>
+      </div>
+    </header>
+
+    <button id="btn-toggle-list" class="side-grimoire-btn" title="Skill Listesini Aç/Kapat (Tab)">
+      <span class="btn-glyph">📜</span>
+      <span class="btn-label">Skill Listesi</span>
+      <span class="btn-shortcut">TAB</span>
+    </button>
+  </div>
+
+  <!-- Center Reticle & Hover Tooltip -->
+  <div id="reticle" class="reticle">
+    <div class="reticle-ring"></div>
+    <div class="reticle-dot"></div>
+  </div>
+
+  <div id="hover-tooltip" class="hover-tooltip hidden">
+    <div class="tooltip-header">
+      <span id="tooltip-badge" class="act-badge">OTOMATİK</span>
+      <span id="tooltip-source" class="tooltip-source">Personal</span>
+    </div>
+    <div id="tooltip-title" class="tooltip-title">Skill Name</div>
+    <div id="tooltip-commands" class="tooltip-commands"></div>
+    <div id="tooltip-desc" class="tooltip-desc">Description...</div>
+    <div class="tooltip-hint">Tıkla: Kitabı Aç</div>
+  </div>
+
+  <!-- Bottom Legend & Controls Hint -->
+  <footer class="hud-bottom">
+    <div class="legend-bar">
+      <div class="legend-item">
+        <span class="swatch swatch-auto"></span>
+        <span><strong>Altın:</strong> Otomatik</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch swatch-hybrid"></span>
+        <span><strong>Camgöbeği:</strong> Hibrit</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch swatch-command"></span>
+        <span><strong>Mor:</strong> Komutlu</span>
+      </div>
+    </div>
+    <div class="controls-hint">
+      <label class="scale-control" title="Yazı Boyutu">
+        <span>Aa</span>
+        <input type="range" id="ui-scale-slider" min="0.85" max="1.45" step="0.05" value="1" />
+        <span id="ui-scale-value" class="scale-val">100%</span>
+      </label>
+      <span><kbd>WASD</kbd> Yürü</span>
+      <span><kbd>Tık</kbd> Aç</span>
+      <span><kbd>Enter</kbd> Ara</span>
+      <span><kbd>Tab</kbd> Liste</span>
+      <span><kbd>Alt</kbd> İmleç</span>
+    </div>
+  </footer>
+
+  <!-- Quick Arcane Search Spotlight (Enter key) -->
+  <div id="spotlight-search" class="spotlight-search hidden">
+    <div class="spotlight-box">
+      <div class="spotlight-input-row">
+        <span class="spotlight-icon">🔮</span>
+        <input
+          type="text"
+          id="spotlight-input"
+          placeholder="Ne yapmak istiyorsun? Örn: pixelart efektleri yap, 3d oyun, video..."
+          autocomplete="off"
+        />
+        <button id="btn-clear-spotlight" class="arcane-btn small">Temizle</button>
+        <button id="btn-close-spotlight" class="close-x" title="Kapat (Esc)">✕</button>
+      </div>
+      <div id="spotlight-status" class="spotlight-status">
+        Aradığın konuyu yaz — eşleşmeyen kitaplar raflarda söner, sadece aradıkların parlar.
+      </div>
+      <div id="spotlight-results" class="spotlight-results"></div>
+    </div>
+  </div>
+
+  <!-- Welcome / Pointer Lock Overlay -->
+  <div id="welcome-overlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-ornament">⚡ ✦ ⚡</div>
+      <h2>Büyücü Skill Kütüphanesi</h2>
+      <p>
+        Antigravity üzerinde yüklü tüm skillerin her açılışta diskten taranarak bu büyük salondaki
+        raflara yerleştirilir. Raflar arasında yürüyebilir, kitaplara tıklayıp detaylarını okuyabilir
+        veya sağdaki <strong>Skill Listesi</strong> ile istediğin büyüyü anında bulabilirsin.
+      </p>
+      <div class="welcome-stats" id="welcome-stats"></div>
+      <div class="welcome-actions">
+        <button id="btn-enter-library" class="arcane-btn primary large">
+          Kütüphaneye Gir (Yürü &amp; Keşfet)
+        </button>
+        <button id="btn-open-list-from-welcome" class="arcane-btn large">
+          📜 Doğrudan Listeyi Aç
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side Grimoire Drawer (Skill List) -->
+  <aside id="skill-drawer" class="skill-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title-row">
+        <h2>📜 Grimoire İndeksi</h2>
+        <button id="btn-close-drawer" class="close-x" title="Kapat">✕</button>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="skill-search"
+          placeholder="Skill adı, /komut veya açıklama ara..."
+          autocomplete="off"
+        />
+      </div>
+      <div class="filter-pills" id="activation-filters">
+        <button class="pill active" data-filter="all">Tümü</button>
+        <button class="pill pill-auto" data-filter="auto">Otomatik</button>
+        <button class="pill pill-hybrid" data-filter="hybrid">Hibrit</button>
+        <button class="pill pill-command" data-filter="command">Komutlu</button>
+      </div>
+      <div class="source-filter-row">
+        <label for="source-select">Kanat / Kaynak:</label>
+        <select id="source-select">
+          <option value="all">Tüm Kaynaklar</option>
+        </select>
+        <span id="filtered-count" class="filtered-count">0</span>
+      </div>
+    </div>
+    <div id="skill-list-container" class="skill-list-container"></div>
+  </aside>
+
+  <!-- Enchanted Open-Book Tome Detail Modal (2-Page Spread) -->
+  <div id="tome-modal" class="tome-modal hidden">
+    <div class="tome-backdrop" id="tome-backdrop"></div>
+    <div class="tome-book">
+      <button id="btn-close-modal" class="close-x modal-close" title="Kapat (Esc)">✕</button>
+
+      <div class="tome-spread">
+        <!-- LEFT PAGE -->
+        <div class="tome-page tome-page-left">
+          <div class="tome-header">
+            <div class="tome-badges">
+              <span id="modal-act-badge" class="act-badge">OTOMATİK</span>
+              <span id="modal-source-badge" class="source-badge">Personal</span>
+            </div>
+            <h2 id="modal-title">Skill Title</h2>
+            <div id="modal-commands" class="modal-commands"></div>
+          </div>
+
+          <div class="tome-section">
+            <div class="section-row">
+              <h3>Aktivasyon &amp; Açıklama</h3>
+              <button id="btn-modal-lang" class="arcane-btn small" title="Dil değiştir">🌐 TR / EN / ORJ</button>
+            </div>
+            <p id="modal-description" class="tome-description"></p>
+          </div>
+
+          <div class="tome-section">
+            <div class="section-row">
+              <h3>Arama Kelimeleri (Tagler)</h3>
+              <button id="btn-toggle-tags" class="arcane-btn small">🏷️ Tagleri Göster</button>
+            </div>
+            <div id="modal-tags-panel" class="tags-panel hidden">
+              <p class="tags-help">
+                Bu kelimeler aramada bu kitabı bulmana yardımcı olur. Bir kelimeye tıklayıp söndürürsen
+                o kelime arandığında bu kitap artık çıkmaz; aşağıdan kendi kelimeni de ekleyebilirsin.
+              </p>
+              <div id="modal-tags-list" class="tags-list"></div>
+              <div class="tag-add-row">
+                <input
+                  type="text"
+                  id="input-new-tag"
+                  placeholder="Manuel tag ekle (örn: çizim, favori)..."
+                  autocomplete="off"
+                />
+                <button id="btn-add-tag" class="arcane-btn small primary">Ekle</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PAGE -->
+        <div class="tome-page tome-page-right">
+          <div class="tome-section" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+            <h3>SKILL.md İçeriği</h3>
+            <pre id="modal-content" class="tome-markdown"></pre>
+          </div>
+
+          <div class="tome-section">
+            <h3>Dosya Konumu</h3>
+            <div class="path-row">
+              <code id="modal-filepath">C:\...</code>
+              <button id="btn-copy-path" class="arcane-btn small">Kopyala</button>
+            </div>
+          </div>
+
+          <div class="tome-footer">
+            <button id="btn-locate-on-shelf" class="arcane-btn primary">
+              🧭 Raftaki Yerine Git
+            </button>
+            <button id="btn-close-modal-bottom" class="arcane-btn">Kapat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
